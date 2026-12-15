@@ -1,9 +1,34 @@
-import type { FetchLike, ForgeProvider } from "forges";
+import { createLogger } from "evlog";
+import type { FetchLike, ForgeProvider, RateLimit } from "forges";
 import { github } from "forges/github";
 import { tangled } from "forges/tangled";
 import { org, type ForgeName } from "./catalog.ts";
 
 const userAgent = "cutenode-stats (+https://github.com/cutenode/stats)";
+
+/** Warn once the budget on a forge resource drops below this share of its limit. */
+const lowBudgetFraction = 0.1;
+
+/** Whether a reported budget is low enough to warn about. */
+export function lowBudget(rateLimit: RateLimit): boolean {
+	const { remaining, limit } = rateLimit;
+	return remaining !== undefined && !!limit && remaining / limit < lowBudgetFraction;
+}
+
+export function onRateLimit(event: { url: string; method: string; rateLimit: RateLimit }): void {
+	if (!lowBudget(event.rateLimit)) return;
+	const { remaining, limit, resource, resetAt } = event.rateLimit;
+	createLogger({
+		forgeBudgetLow: {
+			method: event.method,
+			url: event.url,
+			resource: resource ?? null,
+			remaining,
+			limit,
+			resetAt: resetAt?.toISOString() ?? null,
+		},
+	}).emit();
+}
 
 export interface ForgeCredentials {
 	GITHUB_APP_ID: string;
@@ -22,7 +47,7 @@ export interface Forges {
  * reuses its provider so forges can reuse the installation token until it expires.
  */
 export function createForges(env: ForgeCredentials, fetch?: FetchLike): Forges {
-	const base = { readOnly: true, userAgent, ...(fetch && { fetch }) };
+	const base = { readOnly: true, userAgent, onRateLimit, ...(fetch && { fetch }) };
 	const auth = {
 		type: "app",
 		appId: env.GITHUB_APP_ID,

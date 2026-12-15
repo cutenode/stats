@@ -9,6 +9,7 @@ import { envelope, unsupportedEnvelope } from "./envelope.ts";
 import type { Forges } from "./forges.ts";
 import type { Metric } from "./metric.ts";
 import { schemaPath, summary, unsupportedNeed } from "./metrics/registry.ts";
+import { loadIndexHealth, type HealthSummary } from "./metrics/forge/index-health.ts";
 
 export interface AppOptions {
 	forges: (env: Env) => Forges;
@@ -66,16 +67,30 @@ export function createApp({ forges, cache, metrics }: AppOptions): Hono<AppEnv> 
 		c.json({ service: "cutenode-stats", docs: "https://github.com/cutenode/stats#readme" }),
 	);
 
+	function indexHealth(
+		c: Context<AppEnv>,
+		projects: Project[],
+	): Promise<Cached<Record<string, HealthSummary>>> {
+		const load = () => loadIndexHealth(forges(c.env), projects);
+		return readThrough(c, cacheKey("index-health", 1, "all"), { fresh: "15m", stale: "1d" }, load);
+	}
+
 	app.get("/v1/projects", async (c) => {
 		const result = await catalog(c);
-		const body = {
+		const meta = {
 			schema: "cutenode-stats/projects@1",
 			status: result.status,
 			fetched_at: result.fetchedAt.toISOString(),
 			error: result.error === null ? null : { message: result.error },
-			projects: result.data ?? [],
 		};
-		return c.json(body, result.data === null ? 503 : 200);
+		if (result.data === null) return c.json({ ...meta, projects: [] }, 503);
+		// Health is supplementary, so a failed read leaves the projects listed with `health: null`.
+		const health = (await indexHealth(c, result.data)).data ?? {};
+		const projects = result.data.map((entry) => ({
+			...entry,
+			health: health[entry.slug] ?? null,
+		}));
+		return c.json({ ...meta, projects });
 	});
 
 	app.get("/v1/projects/:slug", async (c) => {
@@ -110,9 +125,16 @@ export function createApp({ forges, cache, metrics }: AppOptions): Hono<AppEnv> 
 
 		const load = async () => {
 			const forge = await forges(c.env).reader(found.forge);
-			const signal = AbortSignal.timeout(fetchTimeoutMs);
 			return metric.data.parse(
-				await metric.fetch({ project: found, forge, log: c.get("log"), signal }),
+				await metric.fetch({
+					project: found,
+					forge,
+					cache: await cache(),
+					waitUntil: c.executionCtx.waitUntil.bind(c.executionCtx),
+					log: c.get("log"),
+					signal: AbortSignal.timeout(fetchTimeoutMs),
+					now: new Date(),
+				}),
 			);
 		};
 		const result = await readThrough(

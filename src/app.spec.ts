@@ -57,7 +57,7 @@ describe("GET /v1/projects", () => {
 		const body = await response.json<{
 			schema: string;
 			status: string;
-			projects: { slug: string }[];
+			projects: { slug: string; health: unknown }[];
 		}>();
 		expect(body.schema).toBe("cutenode-stats/projects@1");
 		expect(body.status).toBe("ok");
@@ -68,6 +68,34 @@ describe("GET /v1/projects", () => {
 			"tsdocrs",
 			"upvote.at-lexicons",
 		]);
+		// Health is supplementary: with no GraphQL fixture the summary read fails and each is null.
+		expect(body.projects.every((p) => p.health === null)).toBe(true);
+	});
+
+	it("should attach each project's health summary when it can be read", async () => {
+		// Act
+		// The catalog's GitHub projects are beep, honk, nodevu and tsdocrs, aliased r0..r3 in one query.
+		const repo = {
+			stargazerCount: 15,
+			forkCount: 2,
+			pushedAt: null,
+			issues: { totalCount: 1 },
+			pullRequests: { totalCount: 0 },
+		};
+		const response = await get("/v1/projects", {
+			"POST https://api.github.com/graphql": {
+				status: 200,
+				body: { data: { r0: repo, r1: repo, r2: repo, r3: repo } },
+			},
+		});
+
+		// Assert
+		const body = await response.json<{
+			projects: { slug: string; health: { stars: number } | null }[];
+		}>();
+		const bySlug = new Map(body.projects.map((p) => [p.slug, p.health]));
+		expect(bySlug.get("nodevu")).toMatchObject({ stars: 15, open_issues: 1 });
+		expect(bySlug.get("upvote.at-lexicons")).toMatchObject({ stars: 2, forks: 0 });
 	});
 
 	it("should answer 503 when the catalog can't be read", async () => {
@@ -146,9 +174,24 @@ describe("GET /v1/projects/:slug", () => {
 });
 
 describe("GET /v1/projects/:slug/:metric", () => {
-	it("should read a GitHub project's health", async () => {
+	it("should read a GitHub project's health from GraphQL, open counts included", async () => {
 		// Act
-		const response = await get("/v1/projects/nodevu/health");
+		const response = await get("/v1/projects/nodevu/health", {
+			"POST https://api.github.com/graphql": {
+				status: 200,
+				body: {
+					data: {
+						repository: {
+							stargazerCount: 15,
+							forkCount: 2,
+							pushedAt: "2026-12-15T06:59:17Z",
+							issues: { totalCount: 4 },
+							pullRequests: { totalCount: 1 },
+						},
+					},
+				},
+			},
+		});
 
 		// Assert
 		expect(await response.json()).toMatchObject({
@@ -159,12 +202,7 @@ describe("GET /v1/projects/:slug/:metric", () => {
 			status: "ok",
 			sources: [{ label: "Repository", url: "https://github.com/cutenode/nodevu" }],
 			error: null,
-			data: {
-				stars: expect.any(Number),
-				forks: expect.any(Number),
-				open_issues: null,
-				open_prs: null,
-			},
+			data: { stars: 15, forks: 2, open_issues: 4, open_prs: 1, pushed_at: "2026-12-15T06:59:17Z" },
 		});
 	});
 

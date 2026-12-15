@@ -11,8 +11,13 @@ export type MetricView = "stat" | "timeseries" | "table" | "list";
 export interface MetricContext {
 	project: Project;
 	forge: ForgeProvider;
+	/** The read-through cache, for metrics that share an upstream read across projects or metrics. */
+	cache: Cache;
+	waitUntil: (promise: Promise<unknown>) => void;
 	log: RequestLogger;
 	signal: AbortSignal;
+	/** The current time, so a metric's time-relative fields are testable. */
+	now: Date;
 }
 
 /**
