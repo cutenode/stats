@@ -1,0 +1,39 @@
+{
+	"name": "@cutenode/stats",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Live stats for every cutenode project, served at stats.cutenode.io",
+	"license": "MIT",
+	"repository": "github:cutenode/stats",
+	"type": "module",
+	"scripts": {
+		"dev": "wrangler dev",
+		"build": "wrangler deploy --dry-run --outdir dist",
+		"check": "oxfmt --check && oxlint --deny-warnings && tsc -p . && tsc -p tsconfig.node.json && vitest run --coverage && pnpm build",
+		"deploy": "wrangler deploy",
+		"types": "wrangler types src/worker-configuration.d.ts",
+		"prepare": "pnpm types",
+		"test": "vitest run",
+		"coverage": "vitest run --coverage",
+		"lint": "oxlint --deny-warnings",
+		"format": "oxfmt"
+	},
+	"dependencies": {
+		"evlog": "^2.40.1",
+		"forges": "0.4.1",
+		"hono": "^5.0.2"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-plugin": "^1.11.3",
+		"@types/node": "^26.6.12",
+		"@vitest/coverage-istanbul": "^5.1.2",
+		"oxfmt": "^0.82.0",
+		"oxlint": "^1.97.0",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2",
+		"wrangler": "4.173.1"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}
