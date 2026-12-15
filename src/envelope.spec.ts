@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { envelope, type EnvelopeMeta } from "./envelope.ts";
+import { envelope, unsupportedEnvelope, type EnvelopeMeta } from "./envelope.ts";
 
 const meta: EnvelopeMeta = {
 	project: "nodevu",
@@ -38,7 +38,7 @@ describe("envelope", () => {
 		});
 	});
 
-	it("should leave the windows null for an error with no data", () => {
+	it("should leave the fresh and stale windows null for an error with no data", () => {
 		// Act
 		const result = envelope(
 			{ ...meta, notes: ["threads.list is emulated"] },
@@ -46,7 +46,7 @@ describe("envelope", () => {
 				status: "error",
 				data: null,
 				error: "rate limited",
-				fetchedAt: null,
+				fetchedAt: new Date("2026-12-15T21:10:00Z"),
 				freshUntil: null,
 				staleUntil: null,
 			},
@@ -55,7 +55,7 @@ describe("envelope", () => {
 		// Assert
 		expect(result).toMatchObject({
 			status: "error",
-			fetched_at: null,
+			fetched_at: "2026-12-15T21:10:00.000Z",
 			fresh_until: null,
 			stale_until: null,
 			notes: ["threads.list is emulated"],
@@ -77,5 +77,32 @@ describe("envelope", () => {
 
 		// Assert
 		expect(result).toMatchObject({ status: "ok", error: null, data: { open: 2 } });
+	});
+});
+
+describe("unsupportedEnvelope", () => {
+	it("should carry the missing capability and no data", () => {
+		// Act
+		const result = unsupportedEnvelope(meta, {
+			capability: "releases.list",
+			level: "not_applicable",
+		});
+
+		// Assert
+		expect(result).toEqual({
+			schema: "cutenode-stats/metric@1",
+			project: "nodevu",
+			metric: "backlog",
+			version: 1,
+			sources: meta.sources,
+			notes: [],
+			status: "unsupported",
+			fetched_at: null,
+			fresh_until: null,
+			stale_until: null,
+			unsupported: { capability: "releases.list", level: "not_applicable" },
+			error: null,
+			data: null,
+		});
 	});
 });

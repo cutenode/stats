@@ -3,6 +3,8 @@
 	"name": "cutenode-stats",
 	"account_id": "cb087509be8524d0ca494e7d10baad9b",
 	"main": "src/worker.ts",
+	// Collects src/metrics/**/*.metric.ts into src/metrics/index.ts before dev and deploy.
+	"build": { "command": "node scripts/gen-metrics.ts", "watch_dir": "src/metrics" },
 	"compatibility_date": "2026-12-15",
 	// The Cache API only works on a custom domain, so the Worker is served there and nowhere else.
 	"routes": [{ "pattern": "stats.cutenode.io", "custom_domain": true }],

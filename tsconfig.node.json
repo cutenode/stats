@@ -4,5 +4,5 @@
 		"module": "nodenext",
 		"types": ["node"]
 	},
-	"include": ["*.config.ts", "test/*.ts", "test/smoke/result.ts"]
+	"include": ["*.config.ts", "test/*.ts", "test/smoke/result.ts", "scripts"]
 }

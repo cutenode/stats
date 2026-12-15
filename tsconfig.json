@@ -6,5 +6,5 @@
 		"lib": ["es2024"],
 		"types": ["@cloudflare/vitest-plugin/types"]
 	},
-	"include": ["src", "test/smoke"]
+	"include": ["src", "test/smoke", "test/fixtures"]
 }

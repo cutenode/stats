@@ -19,7 +19,7 @@ export default defineConfig({
 			// v8 coverage can't see inside workerd.
 			provider: "istanbul",
 			include: ["src/**/*.ts"],
-			exclude: ["src/**/*.spec.ts", "src/**/*.d.ts"],
+			exclude: ["src/**/*.spec.ts", "src/**/*.d.ts", "src/metrics/index.ts"],
 			reporter: ["text-summary", "text", "json-summary"],
 			thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
 		},

@@ -12,7 +12,7 @@ export interface Cached<T> {
 	status: "ok" | "stale" | "error";
 	data: T | null;
 	error: string | null;
-	fetchedAt: Date | null;
+	fetchedAt: Date;
 	freshUntil: Date | null;
 	staleUntil: Date | null;
 }
