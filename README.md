@@ -28,11 +28,23 @@ Every metric answers in the same envelope:
 
 `status` is `ok`, `stale` (past `fresh_until`, or the last refresh failed and `error` says why), `unsupported` (the forge can't answer this metric) or `error` (no data at all).
 
-Routes so far:
+| Route | Returns |
+| --- | --- |
+| `GET /v1/projects` | Every project: the ones cutenode.io lists, then every other public repo in the cutenode org |
+| `GET /v1/projects/:slug` | One project and the metrics that apply to it |
+| `GET /v1/projects/:slug/:metric` | One metric, in the envelope above |
+| `GET /v1/schemas` | Each metric's JSON Schema URL |
+| `GET /v1/schemas/:metric@:version.json` | The JSON Schema for one metric's `data` |
 
-- `GET /` names the service.
+Slugs are cutenode.io's file names for listed projects (`atmo.sh`, `upvote.at-lexicons`) and the repo name otherwise.
 
 Browsers can call it from cutenode.io and from `http://localhost` on any port.
+
+## Metrics
+
+Each metric is one `*.metric.ts` file under `src/metrics/`: `generic/` for metrics any project can have, `<slug>/` for one project's own. A file default-exports `defineMetric({ ... })` with its id, version, TTLs, the forges operations it `needs`, an `applies` test, a zod schema for its `data` and a `fetch`. `pnpm gen` collects them into `src/metrics/index.ts`, which isn't checked in; install, `pnpm check`, `pnpm test`, `wrangler dev` and `wrangler deploy` all run it.
+
+A breaking change to a metric's `data` bumps its `version`, which is part of its cache key.
 
 ## Caching
 
@@ -66,7 +78,7 @@ cp .dev.vars.example .dev.vars   # then paste the GitHub App's private key
 
 The Worker runs on account `cb087509be8524d0ca494e7d10baad9b`, which holds the cutenode.io zone, so the deploy also sets up the `stats.cutenode.io` custom domain.
 
-It reads GitHub as the cutenode-stats GitHub App (ID 6239425, read-only). The first deploy has to carry the App's private key:
+It reads GitHub as the cutenode-stats GitHub App (ID 6239425, read-only), which has to be installed on the cutenode org. The Worker finds the installation itself. The first deploy has to carry the App's private key:
 
 ```sh
 pnpm exec wrangler deploy --secrets-file <(jq -Rs '{GITHUB_APP_PRIVATE_KEY: .}' path/to/private-key.pem)

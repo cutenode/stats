@@ -40,18 +40,40 @@ export interface EnvelopeMeta {
 
 export function envelope<T>(meta: EnvelopeMeta, cached: Cached<T>): Envelope<T> {
 	return {
+		...common(meta),
+		status: cached.status,
+		fetched_at: cached.fetchedAt.toISOString(),
+		fresh_until: cached.freshUntil?.toISOString() ?? null,
+		stale_until: cached.staleUntil?.toISOString() ?? null,
+		unsupported: null,
+		error: cached.error === null ? null : { message: cached.error },
+		data: cached.data,
+	};
+}
+
+/** The project's forge can't do something the metric needs, so nothing was fetched. */
+export function unsupportedEnvelope(meta: EnvelopeMeta, unsupported: Unsupported): Envelope<never> {
+	return {
+		...common(meta),
+		status: "unsupported",
+		fetched_at: null,
+		fresh_until: null,
+		stale_until: null,
+		unsupported,
+		error: null,
+		data: null,
+	};
+}
+
+function common(
+	meta: EnvelopeMeta,
+): Pick<Envelope<never>, "schema" | "project" | "metric" | "version" | "sources" | "notes"> {
+	return {
 		schema: "cutenode-stats/metric@1",
 		project: meta.project,
 		metric: meta.metric,
 		version: meta.version,
-		status: cached.status,
-		fetched_at: cached.fetchedAt?.toISOString() ?? null,
-		fresh_until: cached.freshUntil?.toISOString() ?? null,
-		stale_until: cached.staleUntil?.toISOString() ?? null,
 		sources: meta.sources,
 		notes: meta.notes ?? [],
-		unsupported: null,
-		error: cached.error === null ? null : { message: cached.error },
-		data: cached.data,
 	};
 }

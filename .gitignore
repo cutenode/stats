@@ -6,3 +6,4 @@ coverage/
 !.dev.vars.example
 .evlog/
 src/worker-configuration.d.ts
+src/metrics/index.ts

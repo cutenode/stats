@@ -9,19 +9,22 @@
 	"scripts": {
 		"dev": "wrangler dev",
 		"build": "wrangler deploy --dry-run --outdir dist",
-		"check": "oxfmt --check && oxlint --deny-warnings && tsc -p . && tsc -p tsconfig.node.json && vitest run --coverage && pnpm build",
+		"check": "pnpm gen && oxfmt --check && oxlint --deny-warnings && tsc -p . && tsc -p tsconfig.node.json && vitest run --coverage && pnpm build",
 		"deploy": "wrangler deploy",
 		"types": "wrangler types src/worker-configuration.d.ts",
-		"prepare": "pnpm types",
-		"test": "vitest run",
-		"coverage": "vitest run --coverage",
+		"prepare": "pnpm types && pnpm gen",
+		"test": "pnpm gen && vitest run",
+		"coverage": "pnpm gen && vitest run --coverage",
 		"lint": "oxlint --deny-warnings",
-		"format": "oxfmt"
+		"format": "oxfmt",
+		"gen": "node scripts/gen-metrics.ts"
 	},
 	"dependencies": {
 		"evlog": "^2.40.1",
 		"forges": "0.4.1",
-		"hono": "^5.0.2"
+		"hono": "^5.0.2",
+		"yaml": "^2.9.1",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-plugin": "^1.11.3",

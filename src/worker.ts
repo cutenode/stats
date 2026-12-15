@@ -1,31 +1,15 @@
 import { initWorkersLogger } from "evlog/workers";
-import { evlog, type EvlogVariables } from "evlog/hono";
-import { Hono } from "hono";
-import { cors } from "hono/cors";
-import { allowedOrigin } from "./cors.ts";
+import { createApp } from "./app.ts";
+import { createForges, type Forges } from "./forges.ts";
+import { metrics } from "./metrics/index.ts";
 
 initWorkersLogger({ env: { service: "cutenode-stats" } });
 
-export type AppEnv = { Bindings: Env } & EvlogVariables;
+// Providers hold no request state, only the installation token, so one per isolate is enough.
+let forges: Forges | undefined;
 
-const app = new Hono<AppEnv>();
-
-app.use(evlog());
-app.use(
-	cors({
-		origin: (origin) => (allowedOrigin(origin) ? origin : null),
-		allowMethods: ["GET", "OPTIONS"],
-		maxAge: 86400,
-	}),
-);
-
-app.get("/", (c) =>
-	c.json({
-		service: "cutenode-stats",
-		docs: "https://github.com/cutenode/stats#readme",
-	}),
-);
-
-app.notFound((c) => c.json({ error: { message: "not found" } }, 404));
-
-export default app;
+export default createApp({
+	forges: (env) => (forges ??= createForges(env)),
+	cache: async () => caches.default,
+	metrics,
+});

@@ -71,3 +71,17 @@ describe("CORS", () => {
 		expect(response.headers.get("Access-Control-Allow-Methods")).toBe("GET,OPTIONS");
 	});
 });
+
+describe("GET /v1/projects", () => {
+	it("should answer 503 with the reason when GitHub can't be read", async () => {
+		// Act
+		const response = await get("/v1/projects");
+
+		// Assert
+		expect(response.status).toBe(503);
+		expect(await response.json()).toMatchObject({
+			status: "error",
+			error: { message: expect.any(String) },
+		});
+	});
+});
