@@ -1,7 +1,7 @@
 import { fixtureFetch } from "forges/testing";
 import { describe, expect, it } from "vitest";
 import { fixtures } from "../test/fixtures/forges.ts";
-import { createForges } from "./forges.ts";
+import { createForges, lowBudget, onRateLimit } from "./forges.ts";
 
 const installations = "GET https://api.github.com/app/installations";
 const token = "POST https://api.github.com/app/installations/42/access_tokens";
@@ -103,5 +103,48 @@ describe("createForges", () => {
 		// Assert
 		expect(reader).toBe(forges.providers.tangled);
 		expect(reader.forge).toBe("tangled");
+	});
+});
+
+describe("lowBudget", () => {
+	it.each([
+		[{ remaining: 100, limit: 5000 }, true],
+		[{ remaining: 5000, limit: 5000 }, false],
+		[{ remaining: 499, limit: 5000 }, true],
+		[{ remaining: 500, limit: 5000 }, false],
+		[{ limit: 5000 }, false],
+		[{ remaining: 10 }, false],
+	] as const)("should read %o as %s", (rateLimit, expected) => {
+		expect(lowBudget(rateLimit)).toBe(expected);
+	});
+});
+
+describe("onRateLimit", () => {
+	it("should log when the budget is low, with and without a resource and reset", () => {
+		// Act, Assert: emits (through the global logger) without throwing, for both field shapes.
+		expect(
+			onRateLimit({
+				url: "https://api.github.com/graphql",
+				method: "POST",
+				rateLimit: { resource: "graphql", remaining: 10, limit: 5000, resetAt: new Date() },
+			}),
+		).toBeUndefined();
+		expect(
+			onRateLimit({
+				url: "https://api.github.com/x",
+				method: "GET",
+				rateLimit: { remaining: 10, limit: 5000 },
+			}),
+		).toBeUndefined();
+	});
+
+	it("should do nothing when the budget is fine", () => {
+		expect(
+			onRateLimit({
+				url: "https://api.github.com/x",
+				method: "GET",
+				rateLimit: { remaining: 5000, limit: 5000 },
+			}),
+		).toBeUndefined();
 	});
 });
