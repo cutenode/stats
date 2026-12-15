@@ -78,13 +78,16 @@ cp .dev.vars.example .dev.vars   # then paste the GitHub App's private key
 
 The Worker runs on account `cb087509be8524d0ca494e7d10baad9b`, which holds the cutenode.io zone, so the deploy also sets up the `stats.cutenode.io` custom domain.
 
-It reads GitHub as the cutenode-stats GitHub App (ID 6239425, read-only), which has to be installed on the cutenode org. The Worker finds the installation itself. The first deploy has to carry the App's private key:
+It reads GitHub as the cutenode-stats GitHub App (ID 6239425, read-only), which has to be installed on the cutenode org. The Worker finds the installation itself. The first deploy has to carry the App's private key. wrangler can't read a process-substitution path for `--secrets-file`, so write the key JSON to a real file in a private temp dir and pass that path:
 
 ```sh
-pnpm exec wrangler deploy --secrets-file <(jq -Rs '{GITHUB_APP_PRIVATE_KEY: .}' path/to/private-key.pem)
+d=$(mktemp -d)
+jq -Rs '{GITHUB_APP_PRIVATE_KEY: .}' path/to/private-key.pem > "$d/secrets.json"
+pnpm exec wrangler deploy --secrets-file "$d/secrets.json"
+rm -rf "$d"
 ```
 
-After that, `pnpm deploy` is enough, and `pnpm exec wrangler secret put GITHUB_APP_PRIVATE_KEY < path/to/private-key.pem` rotates the key.
+After that, `pnpm deploy` is enough, and `pnpm exec wrangler secret put GITHUB_APP_PRIVATE_KEY < path/to/private-key.pem` rotates the key. That reads a real file on stdin, so it needs no temp file.
 
 ## License
 
