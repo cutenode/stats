@@ -14,6 +14,7 @@ import type {
 	ThreadQuery,
 } from "forges";
 import { createRequestLogger } from "evlog";
+import { NotFoundError } from "forges";
 import { github } from "forges/github";
 import { tangled } from "forges/tangled";
 import type { ForgeName, Project } from "../../src/catalog.ts";
@@ -123,6 +124,10 @@ export interface FakeForgeOptions {
 	rateLimits?: RateLimit[];
 	/** Fields `repos.get` reports, over a minimal public repo. */
 	repoGet?: Partial<Repo>;
+	/** Files `contents.getFile` serves as UTF-8 JSON, keyed by path; anything else is Not Found. */
+	files?: Record<string, unknown>;
+	/** When set, `contents.getFile` throws this instead, to exercise non-404 errors. */
+	getFileThrows?: Error;
 }
 
 export interface FakeForge {
@@ -169,7 +174,16 @@ export function fakeForge(forge: ForgeName = "github", options: FakeForgeOptions
 		},
 		repos: { ...base.repos, get: async () => repo },
 		releases: { ...base.releases, list: () => listingOf({ items: options.releases ?? [] }) },
-		contents: { ...base.contents, tags: () => listingOf({ items: options.tags ?? [] }) },
+		contents: {
+			...base.contents,
+			tags: () => listingOf({ items: options.tags ?? [] }),
+			getFile: async (_repo, path) => {
+				if (options.getFileThrows) throw options.getFileThrows;
+				const body = options.files?.[path];
+				if (body === undefined) throw new NotFoundError(`${path} not found`, 404, "");
+				return { path, encoding: "utf-8", content: JSON.stringify(body) };
+			},
+		},
 		can: options.can ?? (() => true),
 		rateLimits: () => options.rateLimits ?? [],
 	};
