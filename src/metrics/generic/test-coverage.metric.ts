@@ -5,9 +5,18 @@ import { repoOf } from "../repo.ts";
 
 const pct = z.object({ pct: z.number() });
 
-/** The `total` block of istanbul's (and vitest's) json-summary report. */
+/**
+ * The `total` block of istanbul's (and vitest's) json-summary report. Statements and branches are
+ * optional: Rust repos write the shape from cargo-llvm-cov, which has lines and functions but no
+ * statements, and no branch counts on stable Rust.
+ */
 const coverageSummary = z.object({
-	total: z.object({ statements: pct, branches: pct, functions: pct, lines: pct }),
+	total: z.object({
+		statements: pct.optional(),
+		branches: pct.optional(),
+		functions: pct,
+		lines: pct,
+	}),
 });
 
 export default defineMetric({
@@ -38,8 +47,8 @@ export default defineMetric({
 		const { total } = coverageSummary.parse(raw);
 		return {
 			available: true,
-			statements: total.statements.pct,
-			branches: total.branches.pct,
+			statements: total.statements?.pct ?? null,
+			branches: total.branches?.pct ?? null,
 			functions: total.functions.pct,
 			lines: total.lines.pct,
 		};
