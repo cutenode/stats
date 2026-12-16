@@ -20,6 +20,7 @@
 		"gen": "node scripts/gen-metrics.ts"
 	},
 	"dependencies": {
+		"@nodevu/core": "2.0.0",
 		"evlog": "^2.40.1",
 		"forges": "0.4.1",
 		"hono": "^5.0.2",
