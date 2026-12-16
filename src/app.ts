@@ -134,6 +134,7 @@ export function createApp({ forges, cache, metrics }: AppOptions): Hono<AppEnv> 
 					log: c.get("log"),
 					signal: AbortSignal.timeout(fetchTimeoutMs),
 					now: new Date(),
+					fetch,
 				}),
 			);
 		};

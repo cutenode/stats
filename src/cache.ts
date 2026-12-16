@@ -2,10 +2,23 @@ import { createLogger, type RequestLogger } from "evlog";
 
 export type Duration = `${number}${"s" | "m" | "h" | "d"}`;
 
+/**
+ * How long an entry stays fresh: a fixed span from when it was fetched, or a function of that
+ * time returning the instant it goes stale (for data that refreshes on a clock, like npm's daily
+ * download totals that land shortly after UTC midnight).
+ */
+export type FreshWindow = Duration | ((fetchedAt: Date) => Date);
+
 /** How long an entry is served as is, and how long it may be served while a refresh runs. */
 export interface Ttl {
-	fresh: Duration;
+	fresh: FreshWindow;
 	stale: Duration;
+}
+
+/** The instant an entry fetched at `fetchedAt` stops being fresh. */
+export function freshUntilOf(fresh: FreshWindow, fetchedAt: Date): Date {
+	if (typeof fresh === "function") return fresh(fetchedAt);
+	return new Date(fetchedAt.getTime() + seconds(fresh) * 1000);
 }
 
 export interface Cached<T> {
@@ -70,7 +83,7 @@ export async function cached<T>(options: CacheOptions<T>): Promise<Cached<T>> {
 		return result(stored, ttl, now);
 	}
 	if (stored && stored.data !== null && age < seconds(ttl.stale)) {
-		const isFresh = age < seconds(ttl.fresh);
+		const isFresh = now < freshUntilOf(ttl.fresh, new Date(stored.fetchedAt));
 		const shouldRefresh = !isFresh && sinceTried >= retryAfterSeconds;
 		log.set({ cache: { [key]: isFresh ? "hit" : shouldRefresh ? "stale-refresh" : "stale" } });
 		if (shouldRefresh) {
@@ -124,7 +137,7 @@ function result<T>(stored: Stored<T>, ttl: Ttl, now: Date): Cached<T> {
 		const base = { data: null, error: stored.error, fetchedAt };
 		return { status: "error", ...base, freshUntil: null, staleUntil: null };
 	}
-	const freshUntil = new Date(fetchedAt.getTime() + seconds(ttl.fresh) * 1000);
+	const freshUntil = freshUntilOf(ttl.fresh, fetchedAt);
 	return {
 		status: now < freshUntil && stored.error === null ? "ok" : "stale",
 		data: stored.data,
