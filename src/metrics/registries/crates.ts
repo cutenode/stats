@@ -1,11 +1,11 @@
 import { z } from "zod";
+import { userAgent } from "../user-agent.ts";
 import type { Downloads, ReleaseVersion } from "./npm.ts";
 
 type Fetch = typeof fetch;
 
 const api = "https://crates.io/api/v1";
-// crates.io asks clients to identify themselves and to stay under one request per second.
-const userAgent = "cutenode-stats (+https://github.com/cutenode/stats)";
+// crates.io asks clients to identify themselves (userAgent) and to stay under one request per second.
 const minIntervalMs = 1000;
 
 const downloadsResponse = z.object({
