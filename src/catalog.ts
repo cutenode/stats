@@ -31,13 +31,16 @@ export const site: RepoRef = {
 };
 const projectsDir = "src/content/projects";
 
+/** A project URL. These become envelope `sources`, which cutenode.io renders as links. */
+const webUrl = z.url({ protocol: /^https?$/ });
+
 /** The frontmatter fields the catalog reads. cutenode.io's content schema validates the rest. */
 const frontmatter = z.object({
 	name: z.string(),
 	description: z.string().optional(),
 	forge: z.enum(["github", "tangled"]),
-	repo: z.url(),
-	package: z.url().optional(),
+	repo: webUrl,
+	package: webUrl.optional(),
 });
 
 /**
