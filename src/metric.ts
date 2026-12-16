@@ -18,6 +18,8 @@ export interface MetricContext {
 	signal: AbortSignal;
 	/** The current time, so a metric's time-relative fields are testable. */
 	now: Date;
+	/** For registry reads that don't go through a forge; the global fetch in the Worker. */
+	fetch: typeof fetch;
 }
 
 /**

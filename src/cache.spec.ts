@@ -1,6 +1,6 @@
 import { createRequestLogger } from "evlog";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cached, cacheKey, seconds, type CacheOptions, type Ttl } from "./cache.ts";
+import { cached, cacheKey, freshUntilOf, seconds, type CacheOptions, type Ttl } from "./cache.ts";
 
 const ttl: Ttl = { fresh: "1h", stale: "1d" };
 const start = new Date("2026-12-15T12:00:00Z");
@@ -206,5 +206,48 @@ describe("cached", () => {
 		// Assert
 		expect(result.fetchedAt?.getTime()).toBeGreaterThanOrEqual(before);
 		expect(result.fetchedAt?.getTime()).toBeLessThanOrEqual(Date.now());
+	});
+});
+
+describe("freshUntilOf", () => {
+	it("should add a fixed duration to the fetch time", () => {
+		expect(freshUntilOf("1h", new Date("2026-12-15T12:00:00Z"))).toEqual(
+			new Date("2026-12-15T13:00:00Z"),
+		);
+	});
+
+	it("should let a function compute the instant", () => {
+		expect(
+			freshUntilOf(
+				(fetchedAt) => new Date(fetchedAt.getTime() + 5000),
+				new Date("2026-12-15T12:00:00Z"),
+			),
+		).toEqual(new Date("2026-12-15T12:00:05Z"));
+	});
+});
+
+describe("cached with a computed fresh window", () => {
+	it("should stay fresh until the computed instant, then go stale", async () => {
+		// Arrange
+		const entryCache = await caches.open(crypto.randomUUID());
+		const options = (when: Date): CacheOptions<string> => ({
+			cache: entryCache,
+			key: cacheKey("downloads", 1, "x"),
+			ttl: { fresh: (fetchedAt) => new Date(fetchedAt.getTime() + 3_600_000), stale: "1d" },
+			now: when,
+			log: createRequestLogger({}),
+			waitUntil: () => {},
+			load: async () => "v1",
+		});
+
+		// Act
+		const first = await cached(options(new Date("2026-12-15T12:00:00Z")));
+		const within = await cached(options(new Date("2026-12-15T12:30:00Z")));
+		const after = await cached(options(new Date("2026-12-15T13:30:00Z")));
+
+		// Assert
+		expect(first).toMatchObject({ status: "ok", freshUntil: new Date("2026-12-15T13:00:00Z") });
+		expect(within.status).toBe("ok");
+		expect(after.status).toBe("stale");
 	});
 });

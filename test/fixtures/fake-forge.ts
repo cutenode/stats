@@ -5,9 +5,11 @@ import type {
 	ForgeProvider,
 	Page,
 	RateLimit,
+	Release,
 	Repo,
 	RepoRef,
 	Review,
+	Tag,
 	Thread,
 	ThreadQuery,
 } from "forges";
@@ -91,6 +93,21 @@ export function comment(overrides: Partial<Comment> = {}): Comment {
 	};
 }
 
+export function release(overrides: Partial<Release> = {}): Release {
+	return {
+		ref: { forge: "github", instance: "github.com", repo: repoRef, id: "1" },
+		tag: "v1.0.0",
+		isDraft: false,
+		isPrerelease: false,
+		raw: {},
+		...overrides,
+	};
+}
+
+export function tag(overrides: Partial<Tag> = {}): Tag {
+	return { name: "v1.0.0", sha: "abc1234", raw: {}, ...overrides };
+}
+
 export interface FakeForgeOptions {
 	/** Pages returned by `threads.list`, in order; later pages are reached by their predecessor's cursor. */
 	pages?: Page<Thread>[];
@@ -100,6 +117,8 @@ export interface FakeForgeOptions {
 	listError?: Error;
 	reviews?: Review[];
 	comments?: Comment[];
+	releases?: Release[];
+	tags?: Tag[];
 	can?: (verb: string) => boolean;
 	rateLimits?: RateLimit[];
 	/** Fields `repos.get` reports, over a minimal public repo. */
@@ -149,6 +168,8 @@ export function fakeForge(forge: ForgeName = "github", options: FakeForgeOptions
 			comments: () => listingOf({ items: options.comments ?? [] }),
 		},
 		repos: { ...base.repos, get: async () => repo },
+		releases: { ...base.releases, list: () => listingOf({ items: options.releases ?? [] }) },
+		contents: { ...base.contents, tags: () => listingOf({ items: options.tags ?? [] }) },
 		can: options.can ?? (() => true),
 		rateLimits: () => options.rateLimits ?? [],
 	};
@@ -181,6 +202,7 @@ export function metricContext(
 	provider: ForgeProvider,
 	now: Date,
 	project: Project = githubProject,
+	fetchImpl: typeof fetch = fetch,
 ): { ctx: MetricContext; pending: Promise<unknown>[] } {
 	const pending: Promise<unknown>[] = [];
 	return {
@@ -193,6 +215,7 @@ export function metricContext(
 			log: createRequestLogger({}),
 			signal: new AbortController().signal,
 			now,
+			fetch: fetchImpl,
 		},
 	};
 }

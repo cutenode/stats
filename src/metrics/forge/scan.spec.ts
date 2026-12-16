@@ -43,6 +43,7 @@ function context(
 		log: createRequestLogger({}),
 		signal: new AbortController().signal,
 		now,
+		fetch,
 	};
 	return { ctx, queries: () => listQueries.length };
 }
