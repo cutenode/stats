@@ -1,6 +1,11 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
+// exports.default imports the worker lazily on its first call, which put the whole instrumented
+// module graph's load inside the first test's timeout. Importing it here loads it while the file
+// is collected, and exports.default reuses the same module.
+await import("./worker.ts");
+
 function get(path: string, init?: RequestInit): Promise<Response> {
 	return exports.default.fetch(new Request(`https://stats.cutenode.io${path}`, init));
 }
