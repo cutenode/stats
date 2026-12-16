@@ -68,6 +68,18 @@ describe("parseProjectFile", () => {
 			parseProjectFile("x", "---\nname: x\nforge: gitlab\nrepo: https://gitlab.com/x/x\n---"),
 		).toThrow(/"forge"/);
 	});
+
+	it("should refuse a repo or package URL that isn't http(s)", () => {
+		expect(() =>
+			parseProjectFile("x", "---\nname: x\nforge: github\nrepo: javascript:alert(1)\n---"),
+		).toThrow(/"repo"/);
+		expect(() =>
+			parseProjectFile(
+				"x",
+				"---\nname: x\nforge: github\nrepo: https://github.com/cutenode/x\npackage: javascript:alert(1)\n---",
+			),
+		).toThrow(/"package"/);
+	});
 });
 
 describe("parsePackage", () => {
