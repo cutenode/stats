@@ -1,6 +1,6 @@
 node_modules/
-dist/
-coverage/
+/dist/
+/coverage/
 .wrangler/
 .dev.vars*
 !.dev.vars.example
