@@ -39,6 +39,33 @@ describe("test-coverage metric", () => {
 		});
 	});
 
+	it("should report null statements and branches when the summary has only lines and functions", async () => {
+		// Arrange: what docov's and tsdocrs's CI write from cargo-llvm-cov
+		const { provider } = fakeForge("github", {
+			files: {
+				"coverage-summary.json": {
+					total: {
+						lines: { total: 3716, covered: 3713, pct: 99.91 },
+						functions: { total: 487, covered: 486, pct: 99.79 },
+					},
+				},
+			},
+		});
+		const { ctx } = metricContext(cache, provider, now);
+
+		// Act
+		const data = await testCoverage.fetch(ctx);
+
+		// Assert
+		expect(data).toEqual({
+			available: true,
+			statements: null,
+			branches: null,
+			functions: 99.79,
+			lines: 99.91,
+		});
+	});
+
 	it("should report unavailable when the repo hasn't published coverage-summary.json", async () => {
 		const { provider } = fakeForge("github");
 		const { ctx } = metricContext(cache, provider, now);
